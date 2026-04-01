@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Продажи - TravelAgency</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+    <style>
+        .status-active { background-color: #d4edda; color: #155724; }
+        .status-completed { background-color: #cce5ff; color: #004085; }
+        .status-cancelled { background-color: #f8d7da; color: #721c24; }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .status-badge:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">🏖️ TravelAgency</a>
+            <div class="navbar-nav">
+                <a class="nav-link" href="/clients">Клиенты</a>
+                <a class="nav-link" href="/tours">Туры</a>
+                <a class="nav-link active" href="/sales">Продажи</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>💰 Управление продажами</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSaleModal">
+                + Новая продажа
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <table id="salesTable" class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Клиент</th>
+                            <th>Продавец</th>
+                            <th>Страна</th>
+                            <th>Цена</th>
+                            <th>Дата начала</th>
+                            <th>Дата окончания</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления продажи -->
+    <div class="modal fade" id="addSaleModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">➕ Новая продажа</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addSaleForm">
+                        <div class="mb-3">
+                            <label class="form-label">Клиент *</label>
+                            <select class="form-select" name="ClientID" required>
+                                <option value="">Выберите клиента...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Продавец *</label>
+                            <select class="form-select" name="SalerID" required>
+                                <option value="">Выберите продавца...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Тур *</label>
+                            <select class="form-select" name="TourID" required>
+                                <option value="">Выберите тур...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Дата начала *</label>
+                            <input type="date" class="form-control" name="DateStart" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Дата окончания *</label>
+                            <input type="date" class="form-control" name="DateEnd" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Статус</label>
+                            <select class="form-select" name="Status">
+                                <option value="Active">Активна</option>
+                                <option value="Pending">В ожидании</option>
+                                <option value="Completed">Завершена</option>
+                                <option value="Cancelled">Отменена</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="addSale()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно изменения статуса -->
+    <div class="modal fade" id="statusModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">📝 Изменить статус продажи</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="statusSaleId">
+                    <div class="mb-3">
+                        <label class="form-label">Выберите новый статус:</label>
+                        <select class="form-select" id="newStatus">
+                            <option value="Active">🟢 Активна</option>
+                            <option value="Pending">🟡 В ожидании</option>
+                            <option value="Completed">🔵 Завершена</option>
+                            <option value="Cancelled">🔴 Отменена</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="updateStatus()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+    
+    <script>
+        let salesTable;
+        
+        // Загрузка списка продаж
+        async function loadSales() {
+            const response = await fetch('/api/sales');
+            const sales = await response.json();
+            
+            const tbody = document.getElementById('salesTableBody');
+            tbody.innerHTML = '';
+            
+            sales.forEach(sale => {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = sale.SaleID;
+                row.insertCell(1).textContent = sale.ClientName;
+                row.insertCell(2).textContent = sale.SalerName;
+                row.insertCell(3).textContent = sale.CountryName;
+                row.insertCell(4).textContent = sale.Price.toLocaleString() + ' ₽';
+                row.insertCell(5).textContent = new Date(sale.DateStart).toLocaleDateString('ru-RU');
+                row.insertCell(6).textContent = new Date(sale.DateEnd).toLocaleDateString('ru-RU');
+                
+                // Статус с цветом
+                const statusClass = {
+                    'Active': 'status-active',
+                    'Completed': 'status-completed',
+                    'Cancelled': 'status-cancelled',
+                    'Pending': 'status-pending'
+                }[sale.Status] || '';
+                
+                const statusText = {
+                    'Active': '🟢 Активна',
+                    'Completed': '🔵 Завершена',
+                    'Cancelled': '🔴 Отменена',
+                    'Pending': '🟡 В ожидании'
+                }[sale.Status] || sale.Status;
+                
+                row.insertCell(7).innerHTML = `<span class="status-badge ${statusClass}" onclick="openStatusModal(${sale.SaleID}, '${sale.Status}')">${statusText}</span>`;
+                
+                // Кнопка удаления
+                row.insertCell(8).innerHTML = `<button class="btn btn-sm btn-danger" onclick="deleteSale(${sale.SaleID})">🗑️ Удалить</button>`;
+            });
+            
+            if (salesTable) salesTable.destroy();
+            salesTable = $('#salesTable').DataTable({
+                language: {url: '//cdn.datatables.net/plug-ins/1.11.5/i18n/ru.json'},
+                order: [[0, 'desc']]
+            });
+        }
+        
+        // Загрузка клиентов для выпадающего списка
+        async function loadClientsForSelect() {
+            const response = await fetch('/api/clients');
+            const clients = await response.json();
+            const select = document.querySelector('select[name="ClientID"]');
+            clients.forEach(client => {
+                const option = document.createElement('option');
+                option.value = client.ClientID;
+                option.textContent = `${client.SurName} ${client.Name} ${client.MiddleName || ''}`;
+                select.appendChild(option);
+            });
+        }
+        
+        // Загрузка продавцов для выпадающего списка
+        async function loadSalersForSelect() {
+            const response = await fetch('/api/salers');
+            const salers = await response.json();
+            const select = document.querySelector('select[name="SalerID"]');
+            salers.forEach(saler => {
+                const option = document.createElement('option');
+                option.value = saler.SalerID;
+                option.textContent = `${saler.SurName} ${saler.Name} ${saler.MiddleName || ''} (${saler.Position})`;
+                select.appendChild(option);
+            });
+        }
+        
+        // Загрузка туров для выпадающего списка
+        async function loadToursForSelect() {
+            const response = await fetch('/api/tours');
+            const tours = await response.json();
+            const select = document.querySelector('select[name="TourID"]');
+            tours.forEach(tour => {
+                const option = document.createElement('option');
+                option.value = tour.TourID;
+                option.textContent = `${tour.CountryName} - ${tour.TimeFrame} дней (${tour.Price.toLocaleString()} ₽)`;
+                select.appendChild(option);
+            });
+        }
+        
+        // Добавление новой продажи
+        async function addSale() {
+            const form = document.getElementById('addSaleForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            // Проверка обязательных полей
+            if (!data.ClientID || !data.SalerID || !data.TourID || !data.DateStart || !data.DateEnd) {
+                alert('❌ Заполните все обязательные поля!');
+                return;
+            }
+            
+            // Проверка дат
+            if (new Date(data.DateEnd) <= new Date(data.DateStart)) {
+                alert('❌ Дата окончания должна быть позже даты начала!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/sales', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    alert('✅ Продажа добавлена');
+                    bootstrap.Modal.getInstance(document.getElementById('addSaleModal')).hide();
+                    form.reset();
+                    loadSales();
+                } else {
+                    const error = await response.json();
+                    alert('❌ Ошибка: ' + error.error);
+                }
+            } catch (error) {
+                console.error('Ошибка добавления:', error);
+                alert('❌ Ошибка при добавлении продажи');
+            }
+        }
+        
+        // Открыть модальное окно изменения статуса
+        function openStatusModal(saleId, currentStatus) {
+            document.getElementById('statusSaleId').value = saleId;
+            const statusSelect = document.getElementById('newStatus');
+            statusSelect.value = currentStatus;
+            new bootstrap.Modal(document.getElementById('statusModal')).show();
+        }
+        
+        // Обновить статус продажи
+        async function updateStatus() {
+            const saleId = document.getElementById('statusSaleId').value;
+            const newStatus = document.getElementById('newStatus').value;
+            
+            try {
+                const response = await fetch(`/api/sales/${saleId}/status`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ status: newStatus })
+                });
+                
+                if (response.ok) {
+                    alert('✅ Статус обновлен');
+                    bootstrap.Modal.getInstance(document.getElementById('statusModal')).hide();
+                    loadSales();
+                } else {
+                    const error = await response.json();
+                    alert('❌ Ошибка: ' + error.error);
+                }
+            } catch (error) {
+                console.error('Ошибка обновления статуса:', error);
+                alert('❌ Ошибка при обновлении статуса');
+            }
+        }
+        
+        // Удалить продажу
+        async function deleteSale(id) {
+            if (confirm('Вы уверены, что хотите удалить эту продажу?')) {
+                try {
+                    const response = await fetch(`/api/sales/${id}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (response.ok) {
+                        alert('✅ Продажа удалена');
+                        loadSales();
+                    } else {
+                        const error = await response.json();
+                        alert('❌ Ошибка: ' + error.error);
+                    }
+                } catch (error) {
+                    console.error('Ошибка удаления:', error);
+                    alert('❌ Ошибка при удалении продажи');
+                }
+            }
+        }
+        
+        // Инициализация при загрузке страницы
+        loadSales();
+        loadClientsForSelect();
+        loadSalersForSelect();
+        loadToursForSelect();
+    </script>
+</body>
+</html>
